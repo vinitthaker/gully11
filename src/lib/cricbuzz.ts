@@ -1,9 +1,8 @@
 // Cricbuzz API Integration via RapidAPI
 // Docs: https://rapidapi.com/cricbuzz-cricket/api/cricbuzz-cricket
 
-const RAPIDAPI_KEY = import.meta.env.VITE_RAPIDAPI_KEY || '';
-const RAPIDAPI_HOST = import.meta.env.VITE_RAPIDAPI_HOST || 'cricbuzz-cricket2.p.rapidapi.com';
-const BASE_URL = `https://${RAPIDAPI_HOST}`;
+// Requests go through our own /api/cricbuzz proxy, which adds the RapidAPI key server-side.
+const PROXY_URL = '/api/cricbuzz';
 
 // ─── Types ──────────────────────────────────────────────────────
 
@@ -64,15 +63,11 @@ export interface CricbuzzMatchInfo {
 
 // ─── API Calls ──────────────────────────────────────────────────
 
-async function apiFetch<T>(path: string): Promise<T> {
-  if (!RAPIDAPI_KEY) throw new Error('RapidAPI key not configured');
+async function apiFetch<T>(type: string, id?: number): Promise<T> {
+  const params = new URLSearchParams({ type });
+  if (id !== undefined) params.set('id', String(id));
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: {
-      'x-rapidapi-host': RAPIDAPI_HOST,
-      'x-rapidapi-key': RAPIDAPI_KEY,
-    },
-  });
+  const res = await fetch(`${PROXY_URL}?${params}`);
 
   if (!res.ok) {
     const text = await res.text().catch(() => '');
@@ -85,24 +80,24 @@ async function apiFetch<T>(path: string): Promise<T> {
 
 /** Get scorecard for a match */
 export async function getScorecard(matchId: number): Promise<CricbuzzInning[]> {
-  const data = await apiFetch<{ scorecard: CricbuzzInning[] }>(`/mcenter/v1/${matchId}/scard`);
+  const data = await apiFetch<{ scorecard: CricbuzzInning[] }>('scorecard', matchId);
   return data.scorecard || [];
 }
 
 /** Get match info */
 export async function getMatchInfo(matchId: number): Promise<CricbuzzMatchInfo> {
-  const data = await apiFetch<{ matchInfo: CricbuzzMatchInfo }>(`/mcenter/v1/${matchId}`);
+  const data = await apiFetch<{ matchInfo: CricbuzzMatchInfo }>('info', matchId);
   return data.matchInfo;
 }
 
 /** Get live matches */
 export async function getLiveMatches(): Promise<any> {
-  return apiFetch('/matches/v1/live');
+  return apiFetch('live');
 }
 
 /** Get all matches for IPL series */
 export async function getSeriesMatches(seriesId: number): Promise<CricbuzzMatchInfo[]> {
-  const data = await apiFetch<{ matchDetails: any[] }>(`/series/v1/${seriesId}`);
+  const data = await apiFetch<{ matchDetails: any[] }>('series', seriesId);
   const matches: CricbuzzMatchInfo[] = [];
   for (const m of data.matchDetails || []) {
     const list = m.matchDetailsMap?.match || [];

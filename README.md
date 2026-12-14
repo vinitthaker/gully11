@@ -22,14 +22,14 @@ It is built for small "gully" groups: no public contests, no ads, just a shared 
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Framer Motion, Zustand, React Router |
 | Backend | Supabase (Postgres, Row Level Security, Auth, Edge Functions) |
 | Scheduled scoring | Vercel Serverless Function ([`api/refresh-scores.ts`](api/refresh-scores.ts)) or Supabase Edge Function ([`supabase/functions/refresh-scores`](supabase/functions/refresh-scores)) |
-| Cricket data | Cricbuzz API via RapidAPI, CricAPI |
+| Cricket data | Cricbuzz API via RapidAPI, behind a server-side proxy |
 | Analytics | PostHog (optional) |
 | Hosting | Vercel |
 
 ## Project structure
 
 ```
-api/                    Vercel serverless function for score refresh
+api/                    Vercel functions: Cricbuzz proxy and score refresh
 public/                 PWA icons and static assets
 src/
   components/           Shared UI (AppShell, TabBar, Card, LoginGate, …)
@@ -72,10 +72,11 @@ cp .env.example .env
 | --- | --- |
 | `VITE_SUPABASE_URL` | Your Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Supabase anon (public) key |
-| `VITE_RAPIDAPI_KEY` / `VITE_RAPIDAPI_HOST` | Cricbuzz API on RapidAPI |
-| `VITE_CRICAPI_KEY` | CricAPI key (optional fallback) |
 | `VITE_POSTHOG_KEY` / `VITE_POSTHOG_HOST` | PostHog analytics (optional) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-side only, for the score-refresh function. Never expose it to the client. |
+| `RAPIDAPI_KEY` / `RAPIDAPI_HOST` | Cricbuzz API on RapidAPI. Server-side only. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side only, for the score-refresh function. |
+
+Only `VITE_`-prefixed variables are bundled into the browser code, so secrets must never use that prefix. The app calls Cricbuzz through its own `/api/cricbuzz` proxy ([`api/cricbuzz.ts`](api/cricbuzz.ts)), which adds the RapidAPI key on the server. During `npm run dev`, Vite serves the same proxy.
 
 ### 3. Set up the database
 
@@ -93,7 +94,7 @@ or by pasting them into the SQL editor. They create the tables, load the IPL 202
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open http://localhost:5175.
 
 ### 5. Live score refresh (optional)
 

@@ -6,7 +6,8 @@ export const config = {
 };
 
 // ─── Config ──────────────────────────────────────────────────────
-const RAPIDAPI_KEY = process.env.VITE_RAPIDAPI_KEY || '';
+// VITE_RAPIDAPI_KEY is a temporary fallback until the Vercel env var is renamed.
+const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || process.env.VITE_RAPIDAPI_KEY || '';
 
 function getSupabaseClient() {
   const url = process.env.VITE_SUPABASE_URL || '';

@@ -1,10 +1,34 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { proxyCricbuzz } from './api/_cricbuzz.js'
 
-export default defineConfig({
+// Serves /api/cricbuzz during `npm run dev`, mirroring the Vercel function,
+// so the RapidAPI key is read from .env on the server and never bundled.
+function cricbuzzDevProxy(env: Record<string, string>): Plugin {
+  return {
+    name: 'cricbuzz-dev-proxy',
+    configureServer(server) {
+      server.middlewares.use('/api/cricbuzz', async (req, res) => {
+        const url = new URL(req.url ?? '', 'http://localhost');
+        const result = await proxyCricbuzz(Object.fromEntries(url.searchParams), {
+          key: env.RAPIDAPI_KEY,
+          host: env.RAPIDAPI_HOST,
+        });
+        res.statusCode = result.status;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(result.body);
+      });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
   plugins: [
+    cricbuzzDevProxy(env),
     react(),
     tailwindcss(),
     VitePWA({
@@ -68,4 +92,5 @@ export default defineConfig({
     host: true,
     port: 5175,
   },
+  };
 })
