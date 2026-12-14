@@ -118,6 +118,10 @@ Issues and pull requests are welcome. Good places to start:
 
 Please open an issue to discuss larger changes before starting on them.
 
+## License
+
+Released under the [MIT License](LICENSE).
+
 ## Disclaimer
 
 Gully11 is a hobby project for friends tracking their own private league. It is not affiliated with the IPL, BCCI, Dream11, Cricbuzz or any franchise. Team and player names are used for identification only.
